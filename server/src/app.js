@@ -6,19 +6,23 @@ const userRepository = require('./repositories/userRepository');
 const clubRepository = require('./repositories/clubRepository');
 const membershipRepository = require('./repositories/membershipRepository');
 const eventRepository = require('./repositories/eventRepository');
+const taskRepository = require('./repositories/taskRepository');
 const { createAuthService } = require('./services/authService');
 const { createClubService } = require('./services/clubService');
 const { createMembershipService } = require('./services/membershipService');
 const { createEventService } = require('./services/eventService');
+const { createTaskService } = require('./services/taskService');
 const { createAuthRouter } = require('./routes/authRoutes');
 const { createClubRouter } = require('./routes/clubRoutes');
 const { createMembershipRouter } = require('./routes/membershipRoutes');
 const { createEventRouter } = require('./routes/eventRoutes');
+const { createTaskRouter } = require('./routes/taskRoutes');
 
 const authService = createAuthService(userRepository, process.env.JWT_SECRET);
 const clubService = createClubService(clubRepository);
 const membershipService = createMembershipService(membershipRepository);
 const eventService = createEventService(eventRepository, membershipRepository);
+const taskService = createTaskService(taskRepository, eventRepository, membershipRepository);
 
 const app = express();
 app.use(cors({ origin: process.env.CLIENT_URL }));
@@ -29,6 +33,7 @@ app.use('/api/auth', createAuthRouter(authService));
 app.use('/api/clubs', createClubRouter(clubService));
 app.use('/api/clubs', createMembershipRouter(membershipService));
 app.use('/api/clubs', createEventRouter(eventService));
+app.use('/api/clubs', createTaskRouter(taskService));
 
 // Turns thrown errors into JSON responses.
 app.use((err, req, res, next) => {

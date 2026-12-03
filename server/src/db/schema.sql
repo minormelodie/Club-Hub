@@ -21,3 +21,6 @@ CREATE TABLE IF NOT EXISTS memberships (
   joined_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   PRIMARY KEY (club_id, user_id)
 );
+-- Officers generate a code; people who enter it join the club as members.
+-- UNIQUE allows many NULLs, so clubs made before this change are fine.
+ALTER TABLE clubs ADD COLUMN IF NOT EXISTS join_code TEXT UNIQUE;

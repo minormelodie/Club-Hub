@@ -1,0 +1,24 @@
+// server/src/app.js
+// Wires the layers together: repository -> service -> routes.
+const express = require('express');
+const cors = require('cors');
+const userRepository = require('./repositories/userRepository');
+const { createAuthService } = require('./services/authService');
+const { createAuthRouter } = require('./routes/authRoutes');
+
+const authService = createAuthService(userRepository, process.env.JWT_SECRET);
+
+const app = express();
+app.use(cors({ origin: process.env.CLIENT_URL }));
+app.use(express.json());
+
+app.get('/health', (req, res) => res.json({ status: 'ok' }));
+app.use('/api/auth', createAuthRouter(authService));
+
+// Turns thrown errors into JSON responses.
+app.use((err, req, res, next) => {
+  if (!err.status) console.error(err);
+  res.status(err.status || 500).json({ error: err.status ? err.message : 'Something went wrong' });
+});
+
+module.exports = app;

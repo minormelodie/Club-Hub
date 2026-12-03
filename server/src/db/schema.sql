@@ -38,3 +38,17 @@ CREATE TABLE IF NOT EXISTS events (
 
 -- Speeds up "this club's events, in date order".
 CREATE INDEX IF NOT EXISTS idx_events_club_date ON events (club_id, event_date);
+CREATE TABLE IF NOT EXISTS tasks (
+  id SERIAL PRIMARY KEY,
+  event_id INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  assignee_id INTEGER NOT NULL REFERENCES users(id),
+  due_date TIMESTAMPTZ NOT NULL,
+  completed BOOLEAN NOT NULL DEFAULT FALSE, -- toggled in US-6
+  created_by INTEGER NOT NULL REFERENCES users(id),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Speeds up "this event's tasks" and, later, "my tasks by due date".
+CREATE INDEX IF NOT EXISTS idx_tasks_event ON tasks (event_id);
+CREATE INDEX IF NOT EXISTS idx_tasks_assignee ON tasks (assignee_id, due_date);

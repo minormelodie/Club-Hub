@@ -5,8 +5,12 @@ const cors = require('cors');
 const userRepository = require('./repositories/userRepository');
 const { createAuthService } = require('./services/authService');
 const { createAuthRouter } = require('./routes/authRoutes');
+const clubRepository = require('./repositories/clubRepository');
+const { createClubService } = require('./services/clubService');
+const { createClubRouter } = require('./routes/clubRoutes');
 
 const authService = createAuthService(userRepository, process.env.JWT_SECRET);
+const clubService = createClubService(clubRepository);
 
 const app = express();
 app.use(cors({ origin: process.env.CLIENT_URL }));
@@ -14,6 +18,7 @@ app.use(express.json());
 
 app.get('/health', (req, res) => res.json({ status: 'ok' }));
 app.use('/api/auth', createAuthRouter(authService));
+app.use('/api/clubs', createClubRouter(clubService));
 
 // Turns thrown errors into JSON responses.
 app.use((err, req, res, next) => {

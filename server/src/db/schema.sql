@@ -24,3 +24,17 @@ CREATE TABLE IF NOT EXISTS memberships (
 -- Officers generate a code; people who enter it join the club as members.
 -- UNIQUE allows many NULLs, so clubs made before this change are fine.
 ALTER TABLE clubs ADD COLUMN IF NOT EXISTS join_code TEXT UNIQUE;
+CREATE TABLE IF NOT EXISTS events (
+  id SERIAL PRIMARY KEY,
+  club_id INTEGER NOT NULL REFERENCES clubs(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  event_date TIMESTAMPTZ NOT NULL,
+  location TEXT NOT NULL DEFAULT '',
+  description TEXT NOT NULL DEFAULT '',
+  archived BOOLEAN NOT NULL DEFAULT FALSE, -- used later for US-10
+  created_by INTEGER NOT NULL REFERENCES users(id),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Speeds up "this club's events, in date order".
+CREATE INDEX IF NOT EXISTS idx_events_club_date ON events (club_id, event_date);

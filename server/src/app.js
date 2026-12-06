@@ -17,6 +17,7 @@ const { createClubRouter } = require('./routes/clubRoutes');
 const { createMembershipRouter } = require('./routes/membershipRoutes');
 const { createEventRouter } = require('./routes/eventRoutes');
 const { createTaskRouter } = require('./routes/taskRoutes');
+const { createMyTaskRouter } = require('./routes/myTaskRoutes');
 
 const authService = createAuthService(userRepository, process.env.JWT_SECRET);
 const clubService = createClubService(clubRepository);
@@ -34,6 +35,7 @@ app.use('/api/clubs', createClubRouter(clubService));
 app.use('/api/clubs', createMembershipRouter(membershipService));
 app.use('/api/clubs', createEventRouter(eventService));
 app.use('/api/clubs', createTaskRouter(taskService));
+app.use('/api/tasks', createMyTaskRouter(taskService));
 
 // Turns thrown errors into JSON responses.
 app.use((err, req, res, next) => {

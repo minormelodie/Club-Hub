@@ -57,6 +57,28 @@ function createTaskService(taskRepo, eventRepo, membershipRepo) {
       const completed = tasks.filter((task) => task.completed).length;
       return { tasks, progress: { completed, total: tasks.length } };
     },
+
+    // Unfinished tasks assigned to this user, across all their clubs.
+    async listMyTasks(userId) {
+      return taskRepo.listIncompleteByAssignee(userId);
+    },
+
+    // Assignees can update their own tasks; officers can update any task in
+    // their club. Everyone else is turned away.
+    async setCompleted({ taskId, userId, completed }) {
+      if (typeof completed !== 'boolean') throw new AppError('completed must be true or false', 400);
+
+      const task = await taskRepo.findById(taskId);
+      if (!task) throw new AppError('Task not found', 404);
+
+      const membership = await membershipRepo.findMembership(task.club_id, userId);
+      if (!membership) throw new AppError('Task not found', 404);
+      if (task.assignee_id !== userId && membership.role !== 'officer') {
+        throw new AppError('Only the assignee or an officer can update this task', 403);
+      }
+
+      return taskRepo.setCompleted(taskId, completed);
+    },
   };
 }
 

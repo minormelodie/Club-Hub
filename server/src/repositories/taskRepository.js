@@ -25,4 +25,41 @@ async function listByEvent(eventId) {
   return rows;
 }
 
-module.exports = { create, listByEvent };
+// One task, plus the club it belongs to (found through its event).
+async function findById(taskId) {
+  const { rows } = await pool.query(
+    `SELECT t.*, e.club_id
+       FROM tasks t
+       JOIN events e ON e.id = t.event_id
+      WHERE t.id = $1`,
+    [taskId]
+  );
+  return rows[0] || null;
+}
+
+async function setCompleted(taskId, completed) {
+  const { rows } = await pool.query('UPDATE tasks SET completed = $1 WHERE id = $2 RETURNING *', [
+    completed,
+    taskId,
+  ]);
+  return rows[0];
+}
+
+// A user's unfinished tasks across all their clubs, earliest due date first.
+// Joining memberships hides tasks from clubs the user has since left.
+async function listIncompleteByAssignee(userId) {
+  const { rows } = await pool.query(
+    `SELECT t.id, t.title, t.due_date, t.event_id,
+            e.title AS event_title, e.club_id, c.name AS club_name
+       FROM tasks t
+       JOIN events e ON e.id = t.event_id
+       JOIN clubs c ON c.id = e.club_id
+       JOIN memberships m ON m.club_id = c.id AND m.user_id = t.assignee_id
+      WHERE t.assignee_id = $1 AND t.completed = FALSE
+      ORDER BY t.due_date ASC, t.id ASC`,
+    [userId]
+  );
+  return rows;
+}
+
+module.exports = { create, listByEvent, findById, setCompleted, listIncompleteByAssignee };

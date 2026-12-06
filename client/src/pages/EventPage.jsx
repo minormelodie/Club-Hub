@@ -2,11 +2,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api } from '../api';
+import { useAuth } from '../AuthContext.jsx';
 
 const emptyForm = { title: '', assigneeId: '', dueDate: '' };
 
 export default function EventPage() {
   const { clubId, eventId } = useParams();
+  const { user } = useAuth();
   const [club, setClub] = useState(null);
   const [event, setEvent] = useState(null);
   const [taskData, setTaskData] = useState({ tasks: [], progress: { completed: 0, total: 0 } });
@@ -56,8 +58,22 @@ export default function EventPage() {
     }
   }
 
+  async function handleToggle(task) {
+    setError('');
+    try {
+      await api(`/api/tasks/${task.id}`, { method: 'PATCH', body: { completed: !task.completed } });
+      await load();
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
   if (!club) return error ? <p className="error">{error}</p> : <p>Loading...</p>;
   const { tasks, progress } = taskData;
+  const isOfficer = club.role === 'officer';
+  // Matches the server rule: the assignee or an officer can update a task.
+  const canToggle = (task) => isOfficer || task.assignee_id === user.id;
+  const isOverdue = (task) => !task.completed && new Date(task.due_date) < new Date();
 
   return (
     <>
@@ -86,21 +102,34 @@ export default function EventPage() {
         ) : (
           <ul className="list">
             {tasks.map((task) => (
-              <li key={task.id}>
+              <li key={task.id} className={isOverdue(task) ? 'overdue-row' : ''}>
                 <div>
-                  <strong>{task.title}</strong>
+                  <label className="check">
+                    <input
+                      type="checkbox"
+                      checked={task.completed}
+                      disabled={!canToggle(task)}
+                      onChange={() => handleToggle(task)}
+                    />
+                    <strong style={{ textDecoration: task.completed ? 'line-through' : 'none' }}>
+                      {task.title}
+                    </strong>
+                  </label>
                   <div className="muted">
-                    {task.assignee_name} · due {new Date(task.due_date).toLocaleString()}
+                    {task.assignee_name} · due{' '}
+                    <span className={isOverdue(task) ? 'overdue' : ''}>
+                      {new Date(task.due_date).toLocaleString()}
+                      {isOverdue(task) && ' (overdue)'}
+                    </span>
                   </div>
                 </div>
-                {task.completed && <span className="badge">done</span>}
               </li>
             ))}
           </ul>
         )}
       </section>
 
-      {club.role === 'officer' && (
+      {isOfficer && (
         <section className="card">
           <h3>Add a task</h3>
           <form onSubmit={handleCreateTask}>

@@ -5,6 +5,7 @@ import AuthPage from './pages/AuthPage.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import ClubPage from './pages/ClubPage.jsx';
 import EventPage from './pages/EventPage.jsx';
+import MyTasksPage from './pages/MyTasksPage.jsx';
 
 // Sends logged-out visitors to the login page.
 function RequireLogin({ children }) {
@@ -23,6 +24,9 @@ export default function App() {
         </Link>
         {user && (
           <span>
+            <Link to="/my-tasks" style={{ color: 'white', marginRight: '1rem' }}>
+              My tasks
+            </Link>
             {user.name}
             <button className="link-button" onClick={logout}>
               Log out
@@ -34,6 +38,7 @@ export default function App() {
         <Routes>
           <Route path="/login" element={user ? <Navigate to="/" replace /> : <AuthPage />} />
           <Route path="/" element={<RequireLogin><Dashboard /></RequireLogin>} />
+          <Route path="/my-tasks" element={<RequireLogin><MyTasksPage /></RequireLogin>} />
           <Route path="/clubs/:clubId" element={<RequireLogin><ClubPage /></RequireLogin>} />
           <Route path="/clubs/:clubId/events/:eventId" element={<RequireLogin><EventPage /></RequireLogin>} />
           <Route path="*" element={<Navigate to="/" replace />} />

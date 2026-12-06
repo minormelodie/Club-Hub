@@ -22,3 +22,6 @@ button:disabled { opacity: 0.6; cursor: default; }
 .list li:last-child { border-bottom: 0; }
 .muted { color: #627d98; font-size: 0.9rem; }
 .code { font-family: monospace; font-size: 1.3rem; letter-spacing: 0.1rem; }
+.check { flex-direction: row; align-items: center; gap: 0.5rem; font-size: 1rem; }
+.overdue { color: #c53030; font-weight: 600; }
+.overdue-row { background: #fff5f5; }

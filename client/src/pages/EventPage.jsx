@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api } from '../api';
 import { useAuth } from '../AuthContext.jsx';
+import Attachments from '../components/Attachments.jsx';
 
 const emptyForm = { title: '', assigneeId: '', dueDate: '' };
 
@@ -128,7 +129,7 @@ export default function EventPage() {
           </ul>
         )}
       </section>
-
+      <Attachments clubId={clubId} eventId={eventId} isOfficer={isOfficer} />
       {isOfficer && (
         <section className="card">
           <h3>Add a task</h3>

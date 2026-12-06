@@ -29,12 +29,56 @@ function createEventRouter(eventService) {
     }
   });
 
+  // Any member: archived events. This must stay ABOVE the :eventId route
+  // below, or "archived" would be read as an event id.
+  router.get('/:clubId/events/archived', async (req, res, next) => {
+    try {
+      const clubId = parseId(req.params.clubId);
+      res.json(await eventService.listArchived({ clubId, userId: req.userId }));
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // Any member: one event, including past and archived ones.
+  router.get('/:clubId/events/:eventId', async (req, res, next) => {
+    try {
+      const clubId = parseId(req.params.clubId);
+      const eventId = parseId(req.params.eventId);
+      res.json(await eventService.getEvent({ clubId, eventId, userId: req.userId }));
+    } catch (err) {
+      next(err);
+    }
+  });
+
   // Officer: edit an event.
   router.put('/:clubId/events/:eventId', async (req, res, next) => {
     try {
       const clubId = parseId(req.params.clubId);
       const eventId = parseId(req.params.eventId);
       res.json(await eventService.updateEvent({ ...req.body, clubId, eventId, userId: req.userId }));
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // Officer: archive an event (hides it from the upcoming list).
+  router.post('/:clubId/events/:eventId/archive', async (req, res, next) => {
+    try {
+      const clubId = parseId(req.params.clubId);
+      const eventId = parseId(req.params.eventId);
+      res.json(await eventService.archiveEvent({ clubId, eventId, userId: req.userId }));
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // Officer: bring an archived event back.
+  router.post('/:clubId/events/:eventId/restore', async (req, res, next) => {
+    try {
+      const clubId = parseId(req.params.clubId);
+      const eventId = parseId(req.params.eventId);
+      res.json(await eventService.restoreEvent({ clubId, eventId, userId: req.userId }));
     } catch (err) {
       next(err);
     }

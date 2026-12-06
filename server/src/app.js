@@ -9,6 +9,7 @@ const eventRepository = require('./repositories/eventRepository');
 const taskRepository = require('./repositories/taskRepository');
 const attachmentRepository = require('./repositories/attachmentRepository');
 const commentRepository = require('./repositories/commentRepository');
+const searchRepository = require('./repositories/searchRepository');
 const { createAuthService } = require('./services/authService');
 const { createClubService } = require('./services/clubService');
 const { createMembershipService } = require('./services/membershipService');
@@ -16,6 +17,7 @@ const { createEventService } = require('./services/eventService');
 const { createTaskService } = require('./services/taskService');
 const { createAttachmentService } = require('./services/attachmentService');
 const { createCommentService } = require('./services/commentService');
+const { createSearchService } = require('./services/searchService');
 const { createAuthRouter } = require('./routes/authRoutes');
 const { createClubRouter } = require('./routes/clubRoutes');
 const { createMembershipRouter } = require('./routes/membershipRoutes');
@@ -24,6 +26,7 @@ const { createTaskRouter } = require('./routes/taskRoutes');
 const { createMyTaskRouter } = require('./routes/myTaskRoutes');
 const { createAttachmentRouter } = require('./routes/attachmentRoutes');
 const { createCommentRouter } = require('./routes/commentRoutes');
+const { createSearchRouter } = require('./routes/searchRoutes');
 
 const authService = createAuthService(userRepository, process.env.JWT_SECRET);
 const clubService = createClubService(clubRepository);
@@ -37,6 +40,7 @@ const commentService = createCommentService(
   taskRepository,
   membershipRepository
 );
+const searchService = createSearchService(searchRepository);
 
 const app = express();
 app.use(cors({ origin: process.env.CLIENT_URL }));
@@ -51,6 +55,7 @@ app.use('/api/clubs', createTaskRouter(taskService));
 app.use('/api/clubs', createAttachmentRouter(attachmentService));
 app.use('/api/clubs', createCommentRouter(commentService));
 app.use('/api/tasks', createMyTaskRouter(taskService));
+app.use('/api/search', createSearchRouter(searchService));
 
 // Turns thrown errors into JSON responses.
 app.use((err, req, res, next) => {

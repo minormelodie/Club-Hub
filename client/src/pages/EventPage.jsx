@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router-dom';
 import { api } from '../api';
 import { useAuth } from '../AuthContext.jsx';
 import Attachments from '../components/Attachments.jsx';
+import Comments, { TaskComments } from '../components/Comments.jsx';
 
 const emptyForm = { title: '', assigneeId: '', dueDate: '' };
 
@@ -123,6 +124,14 @@ export default function EventPage() {
                       {isOverdue(task) && ' (overdue)'}
                     </span>
                   </div>
+                                    <div className="muted">
+                    {task.assignee_name} · due{' '}
+                    <span className={isOverdue(task) ? 'overdue' : ''}>
+                      {new Date(task.due_date).toLocaleString()}
+                      {isOverdue(task) && ' (overdue)'}
+                    </span>
+                  </div>
+                  <TaskComments clubId={clubId} eventId={eventId} taskId={task.id} isOfficer={isOfficer} />
                 </div>
               </li>
             ))}
@@ -130,6 +139,7 @@ export default function EventPage() {
         )}
       </section>
       <Attachments clubId={clubId} eventId={eventId} isOfficer={isOfficer} />
+            <Comments clubId={clubId} eventId={eventId} isOfficer={isOfficer} heading="Discussion" />
       {isOfficer && (
         <section className="card">
           <h3>Add a task</h3>

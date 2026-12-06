@@ -17,6 +17,13 @@ function createEventService(eventRepo, membershipRepo) {
     if (membership.role !== 'officer') throw new AppError('Only officers can do that', 403);
   }
 
+  // The event must exist inside this club.
+  async function requireEvent(clubId, eventId) {
+    const event = await eventRepo.findById(clubId, eventId);
+    if (!event) throw new AppError('Event not found', 404);
+    return event;
+  }
+
   // Validates and cleans the fields an officer sends.
   function cleanFields({ title, eventDate, location, description }) {
     if (typeof title !== 'string' || !title.trim()) throw new AppError('Event title is required', 400);
@@ -34,6 +41,13 @@ function createEventService(eventRepo, membershipRepo) {
     };
   }
 
+  // Archiving and restoring are the same change in opposite directions.
+  async function setArchived({ clubId, eventId, userId }, archived) {
+    await requireOfficer(clubId, userId);
+    await requireEvent(clubId, eventId);
+    return eventRepo.setArchived(eventId, archived);
+  }
+
   return {
     async createEvent({ clubId, userId, title, eventDate, location, description }) {
       await requireOfficer(clubId, userId);
@@ -46,17 +60,37 @@ function createEventService(eventRepo, membershipRepo) {
       return eventRepo.listUpcoming(clubId);
     },
 
+    // Any member can open any event in their club, including past and
+    // archived ones (search results link here).
+    async getEvent({ clubId, eventId, userId }) {
+      await requireMember(clubId, userId);
+      return requireEvent(clubId, eventId);
+    },
+
+    async listArchived({ clubId, userId }) {
+      await requireMember(clubId, userId);
+      return eventRepo.listArchived(clubId);
+    },
+
     // Replaces the event's fields, so the edit form sends all of them.
     async updateEvent({ clubId, userId, eventId, title, eventDate, location, description }) {
       await requireOfficer(clubId, userId);
-      if (!(await eventRepo.findById(clubId, eventId))) throw new AppError('Event not found', 404);
+      await requireEvent(clubId, eventId);
       return eventRepo.update(eventId, cleanFields({ title, eventDate, location, description }));
     },
 
     async deleteEvent({ clubId, userId, eventId }) {
       await requireOfficer(clubId, userId);
-      if (!(await eventRepo.findById(clubId, eventId))) throw new AppError('Event not found', 404);
+      await requireEvent(clubId, eventId);
       await eventRepo.remove(eventId);
+    },
+
+    archiveEvent(args) {
+      return setArchived(args, true);
+    },
+
+    restoreEvent(args) {
+      return setArchived(args, false);
     },
   };
 }

@@ -24,9 +24,8 @@ export default function EventPage() {
     if (!current) throw new Error('Club not found');
     setClub(current);
 
-    // The server lists upcoming events, so we pick this one out of that list.
-    const events = await api(`/api/clubs/${clubId}/events`);
-    setEvent(events.find((e) => String(e.id) === eventId) || null);
+    // Opens any event in the club, including past and archived ones.
+    setEvent(await api(`/api/clubs/${clubId}/events/${eventId}`));
 
     setTaskData(await api(`/api/clubs/${clubId}/events/${eventId}/tasks`));
     // Officers need the member list to choose an assignee.
@@ -70,7 +69,17 @@ export default function EventPage() {
     }
   }
 
-  if (!club) return error ? <p className="error">{error}</p> : <p>Loading...</p>;
+  async function handleArchive(archive) {
+    setError('');
+    try {
+      await api(`/api/clubs/${clubId}/events/${eventId}/${archive ? 'archive' : 'restore'}`, { method: 'POST' });
+      await load();
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  if (!club || !event) return error ? <p className="error">{error}</p> : <p>Loading...</p>;
   const { tasks, progress } = taskData;
   const isOfficer = club.role === 'officer';
   // Matches the server rule: the assignee or an officer can update a task.
@@ -82,14 +91,21 @@ export default function EventPage() {
       <p>
         <Link to={`/clubs/${clubId}`}>&larr; Back to {club.name}</Link>
       </p>
-      <h1>{event ? event.title : 'Event'}</h1>
-      {event && (
-        <p className="muted">
-          {new Date(event.event_date).toLocaleString()}
-          {event.location && ` · ${event.location}`}
+      <h1>
+        {event.title} {event.archived && <span className="badge">archived</span>}
+      </h1>
+      <p className="muted">
+        {new Date(event.event_date).toLocaleString()}
+        {event.location && ` · ${event.location}`}
+      </p>
+      {event.description && <p>{event.description}</p>}
+      {isOfficer && (
+        <p>
+          <button onClick={() => handleArchive(!event.archived)}>
+            {event.archived ? 'Restore event' : 'Archive event'}
+          </button>
         </p>
       )}
-      {event && event.description && <p>{event.description}</p>}
       {error && <p className="error">{error}</p>}
 
       <section className="card">
@@ -124,13 +140,6 @@ export default function EventPage() {
                       {isOverdue(task) && ' (overdue)'}
                     </span>
                   </div>
-                                    <div className="muted">
-                    {task.assignee_name} · due{' '}
-                    <span className={isOverdue(task) ? 'overdue' : ''}>
-                      {new Date(task.due_date).toLocaleString()}
-                      {isOverdue(task) && ' (overdue)'}
-                    </span>
-                  </div>
                   <TaskComments clubId={clubId} eventId={eventId} taskId={task.id} isOfficer={isOfficer} />
                 </div>
               </li>
@@ -138,8 +147,10 @@ export default function EventPage() {
           </ul>
         )}
       </section>
+
       <Attachments clubId={clubId} eventId={eventId} isOfficer={isOfficer} />
-            <Comments clubId={clubId} eventId={eventId} isOfficer={isOfficer} heading="Discussion" />
+      <Comments clubId={clubId} eventId={eventId} isOfficer={isOfficer} heading="Discussion" />
+
       {isOfficer && (
         <section className="card">
           <h3>Add a task</h3>

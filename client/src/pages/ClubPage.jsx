@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api } from '../api';
+import ArchivedEvents from '../components/ArchivedEvents.jsx';
 
 const emptyForm = { title: '', eventDate: '', location: '', description: '' };
 
@@ -104,7 +105,7 @@ export default function ClubPage() {
           </ul>
         )}
       </section>
-
+      <ArchivedEvents clubId={clubId} isOfficer={isOfficer} onRestore={load} />
       {isOfficer && (
         <>
           <section className="card">

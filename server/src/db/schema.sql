@@ -64,3 +64,16 @@ CREATE TABLE IF NOT EXISTS attachments (
 
 -- Speeds up "this event's links".
 CREATE INDEX IF NOT EXISTS idx_attachments_event ON attachments (event_id);
+-- A comment belongs to an event. If task_id is set, it is a comment on that
+-- task; if it is NULL, it is a comment on the event itself.
+CREATE TABLE IF NOT EXISTS comments (
+  id SERIAL PRIMARY KEY,
+  event_id INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+  task_id INTEGER REFERENCES tasks(id) ON DELETE CASCADE,
+  body TEXT NOT NULL,
+  author_id INTEGER NOT NULL REFERENCES users(id),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Speeds up "this thread's comments, oldest first".
+CREATE INDEX IF NOT EXISTS idx_comments_thread ON comments (event_id, task_id, created_at);

@@ -52,3 +52,15 @@ CREATE TABLE IF NOT EXISTS tasks (
 -- Speeds up "this event's tasks" and, later, "my tasks by due date".
 CREATE INDEX IF NOT EXISTS idx_tasks_event ON tasks (event_id);
 CREATE INDEX IF NOT EXISTS idx_tasks_assignee ON tasks (assignee_id, due_date);
+CREATE TABLE IF NOT EXISTS attachments (
+  id SERIAL PRIMARY KEY,
+  event_id INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  url TEXT NOT NULL,
+  note TEXT NOT NULL DEFAULT '',
+  created_by INTEGER NOT NULL REFERENCES users(id),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Speeds up "this event's links".
+CREATE INDEX IF NOT EXISTS idx_attachments_event ON attachments (event_id);

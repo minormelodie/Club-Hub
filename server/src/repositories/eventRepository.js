@@ -23,6 +23,17 @@ async function listUpcoming(clubId) {
   return rows;
 }
 
+// Archived events, most recent first (whatever their date).
+async function listArchived(clubId) {
+  const { rows } = await pool.query(
+    `SELECT * FROM events
+      WHERE club_id = $1 AND archived = TRUE
+      ORDER BY event_date DESC`,
+    [clubId]
+  );
+  return rows;
+}
+
 // Looks up an event inside one club, so an officer of club A can never
 // touch an event that belongs to club B.
 async function findById(clubId, eventId) {
@@ -41,8 +52,16 @@ async function update(eventId, { title, eventDate, location, description }) {
   return rows[0];
 }
 
+async function setArchived(eventId, archived) {
+  const { rows } = await pool.query('UPDATE events SET archived = $1 WHERE id = $2 RETURNING *', [
+    archived,
+    eventId,
+  ]);
+  return rows[0];
+}
+
 async function remove(eventId) {
   await pool.query('DELETE FROM events WHERE id = $1', [eventId]);
 }
 
-module.exports = { create, listUpcoming, findById, update, remove };
+module.exports = { create, listUpcoming, listArchived, findById, update, setArchived, remove };

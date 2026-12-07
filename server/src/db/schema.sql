@@ -77,3 +77,10 @@ CREATE TABLE IF NOT EXISTS comments (
 
 -- Speeds up "this thread's comments, oldest first".
 CREATE INDEX IF NOT EXISTS idx_comments_thread ON comments (event_id, task_id, created_at);
+-- US-9: reminders. Users can opt out, and each task is reminded at most once.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS reminders_enabled BOOLEAN NOT NULL DEFAULT TRUE;
+ALTER TABLE tasks ADD COLUMN IF NOT EXISTS reminder_sent_at TIMESTAMPTZ;
+
+-- Speeds up the reminder job: unfinished, not-yet-reminded tasks by due date.
+CREATE INDEX IF NOT EXISTS idx_tasks_reminder_pending ON tasks (due_date)
+  WHERE completed = FALSE AND reminder_sent_at IS NULL;

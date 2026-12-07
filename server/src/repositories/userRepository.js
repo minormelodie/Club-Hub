@@ -16,4 +16,17 @@ async function findByEmail(email) {
   return rows[0] || null;
 }
 
-module.exports = { create, findByEmail };
+async function findSettings(userId) {
+  const { rows } = await pool.query('SELECT reminders_enabled FROM users WHERE id = $1', [userId]);
+  return rows[0] || null;
+}
+
+async function setRemindersEnabled(userId, enabled) {
+  const { rows } = await pool.query(
+    'UPDATE users SET reminders_enabled = $1 WHERE id = $2 RETURNING reminders_enabled',
+    [enabled, userId]
+  );
+  return rows[0] || null;
+}
+
+module.exports = { create, findByEmail, findSettings, setRemindersEnabled };
